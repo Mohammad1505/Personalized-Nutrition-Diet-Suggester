@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriPlan — Personalised Nutrition & Diet Suggester</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green-dark:#1a4a1f;--green-mid:#2d7a35;--green-light:#4caf50;
+  --green-pale:#e8f5e9;--green-glow:#81c784;--amber:#f59e0b;
+  --red-soft:#ef5350;--blue-soft:#42a5f5;--cream:#fafaf7;
+  --ink:#1c2226;--muted:#6b7a80;--border:#e0e7e0;--card-bg:#ffffff;
+  --shadow-sm:0 2px 8px rgba(26,74,31,0.08);--shadow-md:0 8px 32px rgba(26,74,31,0.12);
+  --radius:16px;--radius-sm:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--ink);min-height:100vh;overflow-x:hidden;}
+.hero{background:linear-gradient(135deg,var(--green-dark) 0%,#2d5a1e 40%,var(--green-mid) 100%);padding:60px 24px 80px;text-align:center;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(76,175,80,0.18) 0%,transparent 70%);}
+.hero-leaf{position:absolute;font-size:160px;opacity:.05;top:-20px;right:-30px;transform:rotate(25deg);}
+.hero-leaf2{position:absolute;font-size:120px;opacity:.05;bottom:-10px;left:-20px;transform:rotate(-20deg);}
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(2rem,5vw,3.2rem);font-weight:900;color:#fff;position:relative;letter-spacing:-.5px;line-height:1.1;}
+.hero h1 span{color:var(--green-glow);}
+.hero p{color:rgba(255,255,255,.75);margin-top:10px;font-size:1.05rem;font-weight:300;position:relative;}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:100px;padding:6px 16px;font-size:.78rem;color:var(--green-glow);margin-bottom:18px;letter-spacing:1px;text-transform:uppercase;font-family:'DM Mono',monospace;position:relative;}
+.page{max-width:860px;margin:0 auto;padding:0 20px 80px;}
+.card{background:var(--card-bg);border-radius:var(--radius);padding:32px;box-shadow:var(--shadow-sm);border:1px solid var(--border);margin-bottom:24px;}
+.card-title{font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:var(--green-dark);margin-bottom:24px;display:flex;align-items:center;gap:10px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.form-group{display:flex;flex-direction:column;gap:6px;}
+.form-group.full{grid-column:1/-1;}
+.form-group label{font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;}
+.form-group input,.form-group select,.form-group textarea{padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:.95rem;color:var(--ink);background:#fff;transition:border-color .2s,box-shadow .2s;outline:none;}
+.form-group input:focus,.form-group select:focus{border-color:var(--green-light);box-shadow:0 0 0 3px rgba(76,175,80,.12);}
+.form-group textarea{resize:vertical;min-height:72px;}
+.form-section-label{grid-column:1/-1;font-size:.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--green-mid);padding:12px 0 4px;border-top:1px solid var(--border);margin-top:4px;}
+.allergy-grid{display:flex;flex-wrap:wrap;gap:8px;}
+.allergy-chip input{display:none;}
+.allergy-chip label{display:inline-block;padding:6px 14px;border-radius:100px;border:1.5px solid var(--border);font-size:.82rem;cursor:pointer;transition:all .18s;background:#fff;color:var(--muted);}
+.allergy-chip input:checked+label{background:var(--green-pale);border-color:var(--green-light);color:var(--green-dark);font-weight:600;}
+.slider-wrap input[type=range]{width:100%;-webkit-appearance:none;height:6px;border-radius:3px;background:linear-gradient(to right,var(--green-light) 60%,var(--border) 60%);outline:none;cursor:pointer;}
+.slider-wrap input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--green-mid);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.2);}
+.slider-labels{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-top:4px;}
+#activity-val{font-family:'DM Mono',monospace;font-weight:500;color:var(--green-mid);font-size:.85rem;}
+.btn-generate{width:100%;padding:18px;background:linear-gradient(135deg,var(--green-mid),var(--green-dark));color:#fff;border:none;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:1.05rem;font-weight:600;cursor:pointer;margin-top:24px;box-shadow:0 4px 20px rgba(45,122,53,.35);transition:transform .15s,box-shadow .15s;display:flex;align-items:center;justify-content:center;gap:10px;}
+.btn-generate:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(45,122,53,.42);}
+.error-msg{background:#fff5f5;border:1px solid #ffcdd2;color:#c62828;padding:12px 16px;border-radius:var(--radius-sm);font-size:.88rem;margin-top:12px;display:none;}
+.loading-wrap{text-align:center;padding:60px 20px;display:none;}
+.spinner{width:48px;height:48px;border:4px solid var(--green-pale);border-top-color:var(--green-light);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+#result{display:none;animation:fadeUp .5s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.stat-box{background:var(--green-pale);border-radius:var(--radius-sm);padding:16px 12px;text-align:center;border:1px solid rgba(76,175,80,.2);}
+.stat-box .val{font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:700;color:var(--green-dark);}
+.stat-box .lbl{font-size:.72rem;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.5px;}
+.bmi-bar-wrap{margin-bottom:20px;}
+.bmi-bar-track{height:10px;border-radius:5px;background:linear-gradient(to right,#42a5f5 0%,#66bb6a 25%,#ffa726 65%,#ef5350 100%);position:relative;}
+.bmi-needle{position:absolute;top:-4px;width:18px;height:18px;background:#fff;border:3px solid var(--green-dark);border-radius:50%;transform:translateX(-50%);transition:left 1s cubic-bezier(.34,1.56,.64,1);}
+.bmi-bar-labels{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);margin-top:4px;}
+.macro-section{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-bottom:20px;}
+.macro-chart{position:relative;width:120px;height:120px;flex-shrink:0;}
+.macro-chart svg{transform:rotate(-90deg);}
+.macro-chart .center-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.macro-chart .center-text span:first-child{font-family:'DM Mono',monospace;font-size:1.1rem;font-weight:700;color:var(--green-dark);}
+.macro-chart .center-text span:last-child{font-size:.65rem;color:var(--muted);}
+.macro-legend{flex:1;min-width:160px;}
+.macro-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.macro-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0;}
+.macro-name{font-size:.85rem;color:var(--muted);flex:1;}
+.macro-val{font-family:'DM Mono',monospace;font-size:.85rem;font-weight:500;color:var(--ink);}
+.week-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.week-tab{padding:8px 16px;border-radius:100px;border:1.5px solid var(--border);background:#fff;font-size:.82rem;cursor:pointer;transition:all .18s;font-weight:500;color:var(--muted);}
+.week-tab.active{background:var(--green-mid);border-color:var(--green-mid);color:#fff;font-weight:600;}
+.day-plan{display:none;}
+.day-plan.active{display:block;animation:fadeUp .3s ease;}
+.meal-block{margin-bottom:16px;}
+.meal-header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--green-pale);border-radius:var(--radius-sm) var(--radius-sm) 0 0;border:1px solid rgba(76,175,80,.2);border-bottom:none;}
+.meal-header .meal-icon{font-size:1.1rem;}
+.meal-header .meal-name{font-weight:600;font-size:.9rem;color:var(--green-dark);}
+.meal-header .meal-kcal{margin-left:auto;font-family:'DM Mono',monospace;font-size:.78rem;color:var(--muted);}
+.dish-list{border:1px solid rgba(76,175,80,.2);border-radius:0 0 var(--radius-sm) var(--radius-sm);overflow:hidden;}
+.dish-item{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s;gap:12px;}
+.dish-item:last-child{border-bottom:none;}
+.dish-item:hover{background:#f5fbf5;}
+.dish-name{font-size:.88rem;font-weight:500;}
+.dish-serving{font-size:.75rem;color:var(--muted);}
+.dish-expand-btn{font-size:.7rem;color:var(--green-mid);flex-shrink:0;transition:transform .2s;}
+.dish-item.open .dish-expand-btn{transform:rotate(180deg);}
+.dish-nutrients{display:none;padding:12px 16px;background:#f8fcf8;border-bottom:1px solid var(--border);font-size:.8rem;}
+.dish-item.open+.dish-nutrients{display:block;}
+.nutrient-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.n-chip{background:#fff;border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-family:'DM Mono',monospace;font-size:.73rem;display:flex;flex-direction:column;align-items:center;}
+.n-chip .n-name{color:var(--muted);font-size:.65rem;margin-top:1px;}
+.dos-donts{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.dos-col{background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:var(--radius-sm);padding:20px;}
+.donts-col{background:#fff5f5;border:1.5px solid #fecaca;border-radius:var(--radius-sm);padding:20px;}
+.dos-col h4{color:#15803d;font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px;}
+.donts-col h4{color:#b91c1c;font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px;}
+.dos-col ul,.donts-col ul{list-style:none;display:flex;flex-direction:column;gap:8px;}
+.dos-col li,.donts-col li{font-size:.85rem;display:flex;gap:8px;align-items:flex-start;}
+.dos-col li::before{content:'✓';color:#16a34a;font-weight:700;flex-shrink:0;}
+.donts-col li::before{content:'✗';color:#dc2626;font-weight:700;flex-shrink:0;}
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;}
+.tip-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;display:flex;gap:10px;align-items:flex-start;}
+.tip-icon{font-size:1.3rem;flex-shrink:0;}
+.tip-text{font-size:.82rem;color:var(--muted);line-height:1.5;}
+.water-tracker{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.water-cups{display:flex;gap:6px;flex-wrap:wrap;}
+.cup{font-size:1.4rem;cursor:pointer;transition:transform .1s;opacity:.3;}
+.cup.filled{opacity:1;}
+.cup:hover{transform:scale(1.15);}
+.water-label{font-size:.82rem;color:var(--muted);}
+.download-bar{display:flex;gap:12px;flex-wrap:wrap;background:var(--green-dark);border-radius:var(--radius-sm);padding:20px 24px;align-items:center;}
+.download-bar p{color:rgba(255,255,255,.7);font-size:.85rem;flex:1;min-width:160px;}
+.btn-dl{display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;cursor:pointer;border:none;transition:all .18s;}
+.btn-dl.pdf{background:var(--amber);color:#1c1c0a;}
+.btn-dl.csv{background:#e3f2fd;color:#0d47a1;}
+.btn-dl.txt{background:#f3e5f5;color:#4a148c;}
+.btn-dl:hover{transform:translateY(-1px);filter:brightness(1.06);}
+.divider{border:none;border-top:1px solid var(--border);margin:8px 0;}
+.tag{display:inline-block;padding:3px 10px;border-radius:100px;font-size:.72rem;font-weight:600;letter-spacing:.5px;}
+.tag.green{background:var(--green-pale);color:var(--green-dark);}
+.mode-badge{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:8px 14px;font-size:.78rem;color:var(--green-dark);margin-bottom:12px;display:inline-block;font-family:'DM Mono',monospace;}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr;}.stats-row{grid-template-columns:repeat(2,1fr);}.dos-donts{grid-template-columns:1fr;}.macro-section{flex-direction:column;}.download-bar{flex-direction:column;}}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-leaf">🌿</div>
+  <div class="hero-leaf2">🍃</div>
+  <!-- <div class="hero-badge">🧬 AI-Powered &nbsp;·&nbsp; INDB 2024</div> -->
+  <h1>Personalised Nutrition &<br>Diet Suggester</h1>
+  <p>7-day meal plans tailored to your body, goals & health conditions</p>
+</div>
+
+<div class="page">
+<div class="card" style="margin-top:-36px;position:relative;z-index:10;">
+  <div class="card-title"><span>📋</span> Your Profile</div>
+  <div class="form-grid">
+    <div class="form-section-label">Body Measurements</div>
+    <div class="form-group"><label>Weight (kg)</label><input type="number" id="weight" placeholder="e.g. 65" min="30" max="250"></div>
+    <div class="form-group"><label>Height (cm)</label><input type="number" id="height" placeholder="e.g. 170" min="100" max="250"></div>
+    <div class="form-group"><label>Age (years)</label><input type="number" id="age" placeholder="e.g. 28" min="5" max="100"></div>
+    <div class="form-group"><label>Gender</label><select id="gender"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></div>
+    <div class="form-section-label">Goals & Lifestyle</div>
+    <div class="form-group"><label>Primary Goal</label><select id="goal"><option value="loss">Weight Loss</option><option value="gain">Muscle / Weight Gain</option><option value="maintain">Maintain Weight</option><option value="heart">Heart Health</option><option value="energy">Boost Energy</option></select></div>
+    <div class="form-group"><label>Food Preference</label><select id="type"><option value="veg">Vegetarian</option><option value="vegan">Vegan</option><option value="nonveg">Non-Vegetarian</option><option value="eggetarian">Eggetarian</option></select></div>
+    <div class="form-group full"><label>Activity Level — <span id="activity-val">Moderately Active</span></label><div class="slider-wrap"><input type="range" id="activity" min="1" max="5" value="3" oninput="updateActivity(this.value)"><div class="slider-labels"><span>Sedentary</span><span>Light</span><span>Moderate</span><span>Active</span><span>Very Active</span></div></div></div>
+    <div class="form-group"><label>Meals Per Day</label><select id="meals"><option value="3">3 meals</option><option value="4">3 meals + 1 snack</option><option value="5" selected>3 meals + 2 snacks</option><option value="6">3 meals + 3 snacks</option></select></div>
+    <div class="form-group"><label>Cooking Style</label><select id="cooking"><option value="home">Home Cooked</option><option value="quick">Quick & Easy (≤20 min)</option><option value="raw">Raw / Salads Preferred</option></select></div>
+    <div class="form-section-label">Health Conditions</div>
+    <div class="form-group"><label>Primary Condition</label><select id="disease"><option value="none">None</option><option value="diabetes">Diabetes (Type 2)</option><option value="diabetes1">Diabetes (Type 1)</option><option value="bp">High Blood Pressure</option><option value="cholesterol">High Cholesterol</option><option value="kidney">Kidney Disease (CKD)</option><option value="anaemia">Anaemia</option><option value="thyroid">Thyroid Disorder</option><option value="pcos">PCOS / Hormonal</option><option value="ibs">IBS / Gut Issues</option><option value="gout">Gout / High Uric Acid</option></select></div>
+    <div class="form-group"><label>Secondary Condition</label><select id="disease2"><option value="none">None</option><option value="diabetes">Diabetes</option><option value="bp">High Blood Pressure</option><option value="cholesterol">High Cholesterol</option><option value="kidney">Kidney Disease</option><option value="anaemia">Anaemia</option><option value="thyroid">Thyroid</option></select></div>
+    <div class="form-group"><label>Salt Preference</label><select id="salt"><option value="normal">Normal Salt</option><option value="low">Low Salt</option><option value="none">Salt-Free</option></select></div>
+    <div class="form-group"><label>Sugar Preference</label><select id="sugar"><option value="normal">Normal Sugar</option><option value="low">Low Sugar</option><option value="none">Sugar-Free</option></select></div>
+    <div class="form-group"><label>Oil / Fat Type</label><select id="oil"><option value="any">Any</option><option value="olive">Olive Oil</option><option value="mustard">Mustard Oil</option><option value="coconut">Coconut Oil</option><option value="lowfat">Low Fat / Steamed</option></select></div>
+    <div class="form-group"><label>Current Medications</label><select id="meds"><option value="none">None</option><option value="metformin">Metformin (Diabetes)</option><option value="bp_med">BP Medications</option><option value="statin">Statins (Cholesterol)</option><option value="thyroid_med">Thyroid Medications</option><option value="other">Other</option></select></div>
+    <div class="form-section-label">Allergies & Intolerances</div>
+    <div class="form-group full"><label>Select all that apply</label><div class="allergy-grid">
+      <div class="allergy-chip"><input type="checkbox" id="al-peanut" value="peanut"><label for="al-peanut">🥜 Peanut</label></div>
+      <div class="allergy-chip"><input type="checkbox" id="al-dairy" value="dairy"><label for="al-dairy">🥛 Dairy</label></div>
+      <div class="allergy-chip"><input type="checkbox" id="al-gluten" value="gluten"><label for="al-gluten">🌾 Gluten</label></div>
+      <div class="allergy-chip"><input type="checkbox" id="al-egg" value="egg"><label for="al-egg">🥚 Egg</label></div>
+      <div class="allergy-chip"><input type="checkbox" id="al-soy" value="soy"><label for="al-soy">🫘 Soy</label></div>
+      <div class="allergy-chip"><input type="checkbox" id="al-fish" value="fish"><label for="al-fish">🐟 Fish</label></div>
+      <div class="allergy-chip"><input type="checkbox" id="al-shellfish" value="shellfish"><label for="al-shellfish">🦐 Shellfish</label></div>
+      <div class="allergy-chip"><input type="checkbox" id="al-tree-nuts" value="tree-nuts"><label for="al-tree-nuts">🌰 Tree Nuts</label></div>
+      <div class="allergy-chip"><input type="checkbox" id="al-lactose" value="lactose"><label for="al-lactose">🧀 Lactose</label></div>
+      <div class="allergy-chip"><input type="checkbox" id="al-nightshade" value="nightshade"><label for="al-nightshade">🍅 Nightshades</label></div>
+    </div></div>
+    <div class="form-section-label">Food Preferences</div>
+    <div class="form-group full"><label>Foods you dislike or want to avoid (comma separated)</label><textarea id="dislikes" placeholder="e.g. bitter gourd, mushroom, raw onion..."></textarea></div>
+    <div class="form-group"><label>Cuisine Preference</label><select id="cuisine"><option value="indian">Indian (Default)</option><option value="south">South Indian</option><option value="punjabi">Punjabi / North Indian</option><option value="bengali">Bengali</option><option value="gujarati">Gujarati</option><option value="mixed">Mixed / No Preference</option></select></div>
+    <div class="form-group"><label>Spice Tolerance</label><select id="spice"><option value="mild">Mild</option><option value="medium" selected>Medium</option><option value="spicy">Spicy</option></select></div>
+  </div>
+  <button class="btn-generate" onclick="generatePlan()">🍽️ Generate My 7-Day Diet Plan</button>
+  <div class="error-msg" id="error-msg">⚠️ Please fill in Weight, Height, and Age to continue.</div>
+</div>
+
+<div class="card loading-wrap" id="loading">
+  <div class="spinner"></div>
+  <p>Analysing your profile with AI model & building your plan…</p>
+</div>
+
+<div id="result">
+  <div class="card">
+    <div class="card-title"><span>📊</span> Your Health Overview</div>
+    <div id="model-badge" class="mode-badge" style="display:none"></div>
+    <div class="stats-row">
+      <div class="stat-box"><div class="val" id="r-bmi">--</div><div class="lbl">BMI</div></div>
+      <div class="stat-box"><div class="val" id="r-kcal">--</div><div class="lbl">kcal / day</div></div>
+      <div class="stat-box"><div class="val" id="r-water">--</div><div class="lbl">Water (L)</div></div>
+      <div class="stat-box"><div class="val" id="r-protein">--</div><div class="lbl">Protein (g)</div></div>
+    </div>
+    <div class="bmi-bar-wrap">
+      <div class="bmi-bar-track"><div class="bmi-needle" id="bmi-needle"></div></div>
+      <div class="bmi-bar-labels"><span>Underweight &lt;18.5</span><span>Normal 18.5–25</span><span>Overweight 25–30</span><span>Obese &gt;30</span></div>
+    </div>
+    <p style="font-size:.85rem;color:var(--muted);">BMI Category: <strong id="r-bmi-cat" style="color:var(--green-dark)">--</strong> &nbsp;·&nbsp; Diet: <strong id="r-diet-type" style="color:var(--green-dark)">--</strong></p>
+    <hr class="divider" style="margin:20px 0;">
+    <div class="macro-section">
+      <div class="macro-chart">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#e8f5e9" stroke-width="14"/>
+          <circle id="ring-carb" cx="60" cy="60" r="50" fill="none" stroke="#4caf50" stroke-width="14" stroke-dasharray="314" stroke-dashoffset="314" stroke-linecap="round" style="transition:stroke-dashoffset 1s ease;"/>
+          <circle id="ring-fat" cx="60" cy="60" r="50" fill="none" stroke="#ff9800" stroke-width="14" stroke-dasharray="314" stroke-dashoffset="314" stroke-linecap="round" style="transition:stroke-dashoffset 1.2s ease;"/>
+          <circle id="ring-prot" cx="60" cy="60" r="50" fill="none" stroke="#42a5f5" stroke-width="14" stroke-dasharray="314" stroke-dashoffset="314" stroke-linecap="round" style="transition:stroke-dashoffset 1.4s ease;"/>
+        </svg>
+        <div class="center-text"><span id="ring-label">--</span><span>per day</span></div>
+      </div>
+      <div class="macro-legend">
+        <div class="macro-row"><div class="macro-dot" style="background:#4caf50;"></div><span class="macro-name">Carbohydrates</span><span class="macro-val" id="macro-carb">--g</span></div>
+        <div class="macro-row"><div class="macro-dot" style="background:#42a5f5;"></div><span class="macro-name">Protein</span><span class="macro-val" id="macro-prot">--g</span></div>
+        <div class="macro-row"><div class="macro-dot" style="background:#ff9800;"></div><span class="macro-name">Fat</span><span class="macro-val" id="macro-fat">--g</span></div>
+        <div class="macro-row"><div class="macro-dot" style="background:#9e9e9e;"></div><span class="macro-name">Fibre</span><span class="macro-val" id="macro-fibre">--g</span></div>
+      </div>
+    </div>
+    <hr class="divider">
+    <div style="margin-top:12px;">
+      <div style="font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;">💧 Daily Water Tracker</div>
+      <div class="water-tracker">
+        <div class="water-cups" id="water-cups"></div>
+        <div class="water-label" id="water-label">0 / 0 glasses</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>📅</span> 7-Day Meal Timetable</div>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:16px;">Click any dish to expand and see full nutrient breakdown (per serving + per 1g).</p>
+    <div class="week-tabs" id="week-tabs"></div>
+    <div id="week-plans"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>⚖️</span> Do's & Don'ts <span id="condition-tag" class="tag green" style="margin-left:8px;font-size:.75rem;"></span></div>
+    <div class="dos-donts">
+      <div class="dos-col"><h4>✅ What to Eat (Do's)</h4><ul id="dos-list"></ul></div>
+      <div class="donts-col"><h4>❌ What to Avoid (Don'ts)</h4><ul id="donts-list"></ul></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>💡</span> Personalised Lifestyle Tips</div>
+    <div class="tips-grid" id="tips-grid"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>⬇️</span> Download Your Plan</div>
+    <div class="download-bar">
+      <p>Save your personalised 7-day diet plan</p>
+      <button class="btn-dl pdf" onclick="downloadPDF()">📄 Download PDF</button>
+      <button class="btn-dl csv" onclick="downloadCSV()">📊 Download CSV</button>
+      <button class="btn-dl txt" onclick="downloadTXT()">📝 Download TXT</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+// ═══════════════ CONFIG ═══════════════
+const API_BASE = '';   // empty = same server; set to 'http://127.0.0.1:5000' if separate
+
+const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const ACTIVITY_LABELS = ["Sedentary","Lightly Active","Moderately Active","Active","Very Active"];
+let planData = null;
+
+function updateActivity(v) {
+  document.getElementById('activity-val').textContent = ACTIVITY_LABELS[v-1];
+  const inp = document.getElementById('activity');
+  const pct = ((v-1)/4)*100;
+  inp.style.background = `linear-gradient(to right,var(--green-light) ${pct}%,var(--border) ${pct}%)`;
+}
+
+// ═══════════════ GENERATE ═══════════════
+async function generatePlan() {
+  const weight = parseFloat(document.getElementById('weight').value);
+  const height = parseFloat(document.getElementById('height').value);
+  const age    = parseInt(document.getElementById('age').value);
+
+  if (!weight || !height || !age || height < 50) {
+    document.getElementById('error-msg').style.display = 'block';
+    return;
+  }
+  document.getElementById('error-msg').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('loading').scrollIntoView({behavior:'smooth'});
+
+  const allergies = Array.from(document.querySelectorAll('.allergy-chip input:checked')).map(el=>el.value);
+  const dislikesRaw = document.getElementById('dislikes').value;
+  const dislikes = dislikesRaw ? dislikesRaw.split(',').map(s=>s.trim()).filter(Boolean) : [];
+
+  const payload = {
+    weight, height,
+    age,
+    gender:   document.getElementById('gender').value,
+    goal:     document.getElementById('goal').value,
+    type:     document.getElementById('type').value,
+    disease:  document.getElementById('disease').value,
+    disease2: document.getElementById('disease2').value,
+    activity: parseInt(document.getElementById('activity').value),
+    meals:    parseInt(document.getElementById('meals').value),
+    salt:     document.getElementById('salt').value,
+    sugar:    document.getElementById('sugar').value,
+    oil:      document.getElementById('oil').value,
+    allergies,
+    dislikes,
+  };
+
+  try {
+    const res = await fetch(`${API_BASE}/api/recommend`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || `Server error ${res.status}`);
+    }
+
+    const data = await res.json();
+    planData = {payload, data};
+    renderResults(data, payload);
+
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('result').style.display = 'block';
+    document.getElementById('result').scrollIntoView({behavior:'smooth'});
+
+  } catch(e) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('error-msg').textContent = `❌ Error: ${e.message}. Make sure Flask server is running on port 5000.`;
+    document.getElementById('error-msg').style.display = 'block';
+  }
+}
+
+// ═══════════════ RENDER ═══════════════
+function renderResults(data, payload) {
+  const bmi     = data.bmi;
+  const macros  = data.macros;
+  const weekPlan= data.week_plan;
+
+  // Stats
+  document.getElementById('r-bmi').textContent    = bmi;
+  document.getElementById('r-kcal').textContent   = data.kcal_target;
+  document.getElementById('r-water').textContent  = data.water_l;
+  document.getElementById('r-protein').textContent= macros.protein_g;
+  document.getElementById('r-bmi-cat').textContent= data.bmi_category;
+  document.getElementById('r-diet-type').textContent = data.diet_type;
+
+  // Model badge
+  const badge = document.getElementById('model-badge');
+  badge.textContent = `🤖 Powered by: ${data.model_used} | Foods in pool: ${data.foods_in_pool}`;
+  badge.style.display = 'inline-block';
+
+  // BMI needle
+  const pct = Math.min(95,Math.max(2,(bmi/40)*100));
+  document.getElementById('bmi-needle').style.left = pct+'%';
+
+  // Macros
+  document.getElementById('macro-carb').textContent  = macros.carb_g+'g';
+  document.getElementById('macro-prot').textContent  = macros.protein_g+'g';
+  document.getElementById('macro-fat').textContent   = macros.fat_g+'g';
+  document.getElementById('macro-fibre').textContent = macros.fibre_g+'g';
+  document.getElementById('ring-label').textContent  = data.kcal_target+' kcal';
+
+  // Macro ring
+  const total = macros.carb_g*4 + macros.protein_g*4 + macros.fat_g*9;
+  const circ = 314;
+  const carbPct = macros.carb_g*4/total;
+  const protPct = macros.protein_g*4/total;
+  document.getElementById('ring-carb').style.strokeDashoffset = circ*(1-carbPct);
+  document.getElementById('ring-prot').style.strokeDashoffset = circ*(1-protPct);
+  document.getElementById('ring-prot').style.transform = `rotate(${carbPct*360}deg)`;
+  document.getElementById('ring-prot').style.transformOrigin = '60px 60px';
+  document.getElementById('ring-fat').style.strokeDashoffset = circ*(1-(macros.fat_g*9/total));
+  document.getElementById('ring-fat').style.transform = `rotate(${(carbPct+protPct)*360}deg)`;
+  document.getElementById('ring-fat').style.transformOrigin = '60px 60px';
+
+  // Water cups
+  const glasses = Math.round(parseFloat(data.water_l)/0.25);
+  const cupsEl = document.getElementById('water-cups');
+  cupsEl.innerHTML = '';
+  for(let i=0;i<glasses;i++){
+    const c = document.createElement('span');
+    c.className='cup';c.textContent='🥛';
+    c.onclick=function(){
+      this.classList.toggle('filled');
+      const filled = cupsEl.querySelectorAll('.cup.filled').length;
+      document.getElementById('water-label').textContent=`${filled} / ${glasses} glasses`;
+    };
+    cupsEl.appendChild(c);
+  }
+  document.getElementById('water-label').textContent = `0 / ${glasses} glasses`;
+
+  // Week tabs
+  const DAYS = Object.keys(weekPlan);
+  const tabsEl  = document.getElementById('week-tabs');
+  const plansEl = document.getElementById('week-plans');
+  tabsEl.innerHTML = ''; plansEl.innerHTML = '';
+
+  DAYS.forEach((day, di) => {
+    const tab = document.createElement('div');
+    tab.className = 'week-tab'+(di===0?' active':'');
+    tab.textContent = day.substring(0,3);
+    tab.onclick = ()=>{
+      document.querySelectorAll('.week-tab').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelectorAll('.day-plan').forEach(p=>p.classList.remove('active'));
+      document.getElementById('plan-'+day).classList.add('active');
+    };
+    tabsEl.appendChild(tab);
+
+    const planDiv = document.createElement('div');
+    planDiv.className = 'day-plan'+(di===0?' active':'');
+    planDiv.id = 'plan-'+day;
+
+    const mealIcons = {Breakfast:'☀️','Mid-Morning Snack':'🌤️',Lunch:'🍽️','Afternoon Snack':'🌿','Evening Snack':'🌅',Dinner:'🌙'};
+    let dayKcal = 0;
+
+    for(const [mealName, dishes] of Object.entries(weekPlan[day])){
+      const mealIcon = mealIcons[mealName]||'🍴';
+      let mealKcal = 0;
+      let dishesHTML = '';
+
+      dishes.forEach((dish, idx)=>{
+        const n = dish.nutrients;
+        mealKcal += parseFloat(n.kcal||0);
+        const uid = `${day}-${mealName}-${idx}`.replace(/[\s-]/g,'');
+        dishesHTML += `
+          <div class="dish-item" id="item-${uid}" onclick="toggleDish('${uid}')">
+            <div>
+              <div class="dish-name">${dish.name}</div>
+              <div class="dish-serving">1 ${dish.unit} (${dish.serving}g) · ${n.kcal} kcal</div>
+            </div>
+            <span class="dish-expand-btn">▼</span>
+          </div>
+          <div class="dish-nutrients" id="nutr-${uid}">
+            <div style="font-size:.75rem;font-weight:600;color:var(--green-dark);margin-bottom:8px;">Per serving (${dish.serving}g) · <em style="color:var(--muted)">Per 1g values in brackets</em></div>
+            <div class="nutrient-chips">
+              <div class="n-chip"><strong>${n.kcal}</strong><span class="n-name">kcal</span></div>
+              <div class="n-chip"><strong>${n.protein}g</strong><span class="n-name">Protein <em>(${n.per1g?.protein||'--'}/g)</em></span></div>
+              <div class="n-chip"><strong>${n.carbs}g</strong><span class="n-name">Carbs <em>(${n.per1g?.carbs||'--'}/g)</em></span></div>
+              <div class="n-chip"><strong>${n.fat}g</strong><span class="n-name">Fat <em>(${n.per1g?.fat||'--'}/g)</em></span></div>
+              <div class="n-chip"><strong>${n.fibre}g</strong><span class="n-name">Fibre <em>(${n.per1g?.fibre||'--'}/g)</em></span></div>
+              <div class="n-chip"><strong>${n.sodium}mg</strong><span class="n-name">Sodium <em>(${n.per1g?.sodium||'--'}/g)</em></span></div>
+              <div class="n-chip"><strong>${n.calcium}mg</strong><span class="n-name">Calcium <em>(${n.per1g?.calcium||'--'}/g)</em></span></div>
+              <div class="n-chip"><strong>${n.iron}mg</strong><span class="n-name">Iron <em>(${n.per1g?.iron||'--'}/g)</em></span></div>
+              <div class="n-chip"><strong>${n.vitC}mg</strong><span class="n-name">Vit C <em>(${n.per1g?.vitC||'--'}/g)</em></span></div>
+              <div class="n-chip"><strong>${n.vitA}µg</strong><span class="n-name">Vit A <em>(${n.per1g?.vitA||'--'}/g)</em></span></div>
+            </div>
+          </div>`;
+      });
+
+      dayKcal += mealKcal;
+      const block = document.createElement('div');
+      block.className = 'meal-block';
+      block.innerHTML = `
+        <div class="meal-header">
+          <span class="meal-icon">${mealIcon}</span>
+          <span class="meal-name">${mealName}</span>
+          <span class="meal-kcal">~${Math.round(mealKcal)} kcal</span>
+        </div>
+        <div class="dish-list">${dishesHTML}</div>`;
+      planDiv.appendChild(block);
+    }
+
+    const total = document.createElement('div');
+    total.style='text-align:right;font-family:"DM Mono",monospace;font-size:.82rem;color:var(--muted);padding:4px 0 12px;';
+    total.textContent = `Day Total ≈ ${Math.round(dayKcal)} kcal`;
+    planDiv.appendChild(total);
+    plansEl.appendChild(planDiv);
+  });
+
+  // Do's & Don'ts
+  const diseaseEl = document.getElementById('disease');
+  document.getElementById('condition-tag').textContent = diseaseEl.value==='none'?'General':diseaseEl.options[diseaseEl.selectedIndex].text;
+  document.getElementById('dos-list').innerHTML   = data.dos.map(d=>`<li>${d}</li>`).join('');
+  document.getElementById('donts-list').innerHTML = data.donts.map(d=>`<li>${d}</li>`).join('');
+
+  // Tips
+  document.getElementById('tips-grid').innerHTML = data.tips.map(t=>`
+    <div class="tip-card">
+      <span class="tip-icon">💡</span>
+      <span class="tip-text">${t}</span>
+    </div>`).join('');
+}
+
+function toggleDish(id) {
+  const item = document.getElementById('item-'+id);
+  const nutr = document.getElementById('nutr-'+id);
+  if(!item||!nutr) return;
+  const open = item.classList.toggle('open');
+  nutr.style.display = open ? 'block' : 'none';
+}
+
+// ═══════════════ DOWNLOADS ═══════════════
+function buildTXT() {
+  if(!planData) return '';
+  const {data, payload} = planData;
+  const m = data.macros;
+  let out = `NUTRIPLAN — PERSONALISED 7-DAY DIET PLAN\n${'='.repeat(55)}\n`;
+  out += `BMI: ${data.bmi} (${data.bmi_category}) | Calories: ${data.kcal_target} kcal/day\n`;
+  out += `Protein: ${m.protein_g}g | Fat: ${m.fat_g}g | Carbs: ${m.carb_g}g | Water: ${data.water_l}L\n\n`;
+  for(const [day, meals] of Object.entries(data.week_plan)){
+    out += `\n── ${day.toUpperCase()} ──\n`;
+    for(const [meal, dishes] of Object.entries(meals)){
+      out += `  ${meal}:\n`;
+      dishes.forEach(d=>{
+        const n=d.nutrients;
+        out += `    • ${d.name} (${d.serving}g) — ${n.kcal} kcal, P:${n.protein}g F:${n.fat}g C:${n.carbs}g\n`;
+      });
+    }
+  }
+  out += `\n${'='.repeat(55)}\nDO'S\n${'─'.repeat(30)}\n`;
+  data.dos.forEach(d=>out+=`✓ ${d}\n`);
+  out += `\nDON'TS\n${'─'.repeat(30)}\n`;
+  data.donts.forEach(d=>out+=`✗ ${d}\n`);
+  out += `\nGenerated by NutriPlan — INDB 2024 | Model: ${data.model_used}\n`;
+  return out;
+}
+
+function downloadTXT(){
+  const blob=new Blob([buildTXT()],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='NutriPlan_7Day.txt';a.click();
+}
+
+function downloadCSV(){
+  if(!planData) return;
+  const {data} = planData;
+  let rows=[['Day','Meal','Food','Serving(g)','Unit','kcal','Protein(g)','Fat(g)','Carbs(g)','Fibre(g)','Sodium(mg)','Calcium(mg)','Iron(mg)','VitC(mg)','VitA(mcg)','per1g_kcal','per1g_protein','per1g_fat','per1g_carbs']];
+  for(const [day,meals] of Object.entries(data.week_plan)){
+    for(const [meal,dishes] of Object.entries(meals)){
+      dishes.forEach(d=>{
+        const n=d.nutrients,p=n.per1g||{};
+        rows.push([day,meal,d.name,d.serving,d.unit,n.kcal,n.protein,n.fat,n.carbs,n.fibre,n.sodium,n.calcium,n.iron,n.vitC,n.vitA,p.kcal||'',p.protein||'',p.fat||'',p.carbs||'']);
+      });
+    }
+  }
+  const csv=rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='NutriPlan_7Day.csv';a.click();
+}
+
+function downloadPDF(){
+  if(!planData) return;
+  const {data} = planData;
+  const m = data.macros;
+  let dayRows='';
+  for(const [day,meals] of Object.entries(data.week_plan)){
+    let mc='';
+    for(const [meal,dishes] of Object.entries(meals)){
+      let rows='';
+      dishes.forEach(d=>{const n=d.nutrients;rows+=`<tr><td>${d.name}</td><td>1 ${d.unit} (${d.serving}g)</td><td>${n.kcal}</td><td>${n.protein}g</td><td>${n.fat}g</td><td>${n.carbs}g</td><td>${n.vitC}mg</td><td>${n.iron}mg</td><td>${n.calcium}mg</td></tr>`;});
+      mc+=`<div class="ms"><div class="mh">🍽️ ${meal}</div><table><thead><tr><th>Food</th><th>Serving</th><th>kcal</th><th>Protein</th><th>Fat</th><th>Carbs</th><th>VitC</th><th>Iron</th><th>Calcium</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+    dayRows+=`<div class="ds"><div class="dh">${day}</div>${mc}</div>`;
+  }
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>NutriPlan 7-Day Diet</title>
+  <style>body{font-family:Arial,sans-serif;max-width:900px;margin:0 auto;padding:20px;font-size:12px;}
+  h1{color:#2d7a35;text-align:center;font-size:20px;}
+  .sb{background:#e8f5e9;padding:10px 20px;display:flex;gap:20px;flex-wrap:wrap;justify-content:center;border-radius:8px;margin-bottom:16px;}
+  .si{text-align:center;}.si strong{display:block;font-size:14px;color:#2d7a35;}.si span{font-size:10px;color:#666;}
+  .ds{margin-bottom:20px;page-break-inside:avoid;}.dh{background:#2d7a35;color:#fff;padding:6px 12px;font-weight:bold;border-radius:6px;margin-bottom:6px;}
+  .ms{margin-left:8px;margin-bottom:8px;}.mh{background:#e8f5e9;padding:4px 10px;font-size:11px;font-weight:bold;color:#1a4a1f;border-left:3px solid #4caf50;margin-bottom:3px;}
+  table{width:100%;border-collapse:collapse;font-size:10px;}th{background:#f0f9f0;padding:3px 6px;text-align:left;color:#2d7a35;}td{padding:3px 6px;border-bottom:1px solid #f0f0f0;}
+  .dd{display:flex;gap:16px;margin-top:16px;}.dc{flex:1;padding:10px;border-radius:6px;}.dos{background:#f0fdf4;}.donts{background:#fff5f5;}
+  .dos h3{color:#15803d;font-size:11px;}.donts h3{color:#b91c1c;font-size:11px;}
+  ul{padding-left:0;list-style:none;}li{font-size:10px;padding:1px 0;}
+  .ft{text-align:center;margin-top:20px;font-size:9px;color:#999;}@media print{.ds{page-break-before:auto;}}</style></head>
+  <body><h1>🥗 NutriPlan — Personalised 7-Day Diet Plan</h1>
+  <div class="sb">
+    <div class="si"><strong>${data.bmi}</strong><span>BMI (${data.bmi_category})</span></div>
+    <div class="si"><strong>${data.kcal_target} kcal</strong><span>Daily Target</span></div>
+    <div class="si"><strong>${m.protein_g}g</strong><span>Protein</span></div>
+    <div class="si"><strong>${m.fat_g}g</strong><span>Fat</span></div>
+    <div class="si"><strong>${m.carb_g}g</strong><span>Carbs</span></div>
+    <div class="si"><strong>${data.water_l}L</strong><span>Water</span></div>
+    <div class="si"><strong>${data.model_used}</strong><span>AI Model</span></div>
+  </div>
+  ${dayRows}
+  <div class="dd">
+    <div class="dc dos"><h3>✅ Do's</h3><ul>${data.dos.map(d=>`<li>✓ ${d}</li>`).join('')}</ul></div>
+    <div class="dc donts"><h3>❌ Don'ts</h3><ul>${data.donts.map(d=>`<li>✗ ${d}</li>`).join('')}</ul></div>
+  </div>
+  <div class="ft">NutriPlan · INDB 2024 · RCPIT College · This is for educational purposes only.</div>
+  </body></html>`;
+  const w=window.open('','_blank');w.document.write(html);w.document.close();setTimeout(()=>w.print(),600);
+}
+
+// Init
+updateActivity(3);
+</script>
+</body>
+</html>
